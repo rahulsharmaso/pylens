@@ -1,3 +1,4 @@
+import { ApiError, idSchema, parseBody, withUser } from "@/lib/api"
 import { createAgentEvent, createFeatureSpec, createFileBlueprints, getProject } from "@/lib/db/factory"
 import { FACTORY_SYSTEM_PROMPT, featureSpecPrompt } from "@/lib/factory/prompts"
 import { DEFAULT_MODEL_ID, getModelById } from "@/lib/models"
@@ -21,32 +22,26 @@ const specSchema = z.object({
   ).min(3),
 })
 
-export async function POST(req: Request) {
-  try {
-    const {
-      projectId,
-      prompt,
-      modelId = DEFAULT_MODEL_ID,
-    }: {
-      projectId?: string
-      prompt?: string
-      modelId?: string
-    } = await req.json()
+const bodySchema = z.object({
+  projectId: idSchema,
+  prompt: z.string().trim().min(1).max(20_000),
+  modelId: z.string().max(100).default(DEFAULT_MODEL_ID),
+})
 
-    if (!projectId || !prompt?.trim()) {
-      return Response.json({ error: "Project id and prompt are required" }, { status: 400 })
-    }
+export const POST = withUser(async (req, userId) => {
+  const { projectId, prompt, modelId } = await parseBody(req, bodySchema)
 
-    const modelConfig = getModelById(modelId)
-    if (!modelConfig) return Response.json({ error: `Unknown model: ${modelId}` }, { status: 400 })
+  const modelConfig = getModelById(modelId)
+  if (!modelConfig) throw new ApiError(400, "Unknown model")
 
-    const project = await getProject(projectId)
-    await createAgentEvent(project.id, "user", prompt.trim())
+  const project = await getProject(userId, projectId)
+  await createAgentEvent(project.id, "user", prompt)
 
-    const result = await generateText({
-      model: modelConfig.apiSdk(),
-      system: FACTORY_SYSTEM_PROMPT,
-      prompt: `${featureSpecPrompt(project.name, prompt.trim())}
+  const result = await generateText({
+    model: modelConfig.apiSdk(),
+    system: FACTORY_SYSTEM_PROMPT,
+    maxOutputTokens: 8192,
+    prompt: `${featureSpecPrompt(project.name, prompt)}
 
 Return only valid JSON in this exact shape:
 {
@@ -66,27 +61,23 @@ Rules:
 - fileBlueprints must contain at least 3 implementation files.
 - Do not duplicate keys.
 - Do not include prose outside JSON.`,
-    })
+  })
 
-    const parsed = specSchema.parse(normalizeSpec(extractJson(result.text)))
+  const parsed = specSchema.parse(normalizeSpec(extractJson(result.text)))
 
-    const spec = await createFeatureSpec({
-      projectId: project.id,
-      title: parsed.title,
-      summary: parsed.summary,
-      sourcePrompt: prompt.trim(),
-      sections: parsed.sections,
-    })
+  const spec = await createFeatureSpec({
+    projectId: project.id,
+    title: parsed.title,
+    summary: parsed.summary,
+    sourcePrompt: prompt,
+    sections: parsed.sections,
+  })
 
-    await createFileBlueprints(project.id, parsed.fileBlueprints)
-    await createAgentEvent(project.id, "agent", `Generated FS: ${spec.title}`)
+  await createFileBlueprints(project.id, parsed.fileBlueprints.slice(0, 50))
+  await createAgentEvent(project.id, "agent", `Generated FS: ${spec.title}`)
 
-    return Response.json({ spec })
-  } catch (err) {
-    console.error("Error generating feature spec:", err)
-    return Response.json({ error: err instanceof Error ? err.message : "Internal server error" }, { status: 500 })
-  }
-}
+  return Response.json({ spec })
+}, "ai")
 
 function extractJson(text: string): unknown {
   const trimmed = text.trim()

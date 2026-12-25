@@ -1,25 +1,15 @@
-import { createAgentEvent } from "@/lib/db/factory"
+import { idSchema, parseBody, withUser } from "@/lib/api"
+import { createAgentEvent, getProject } from "@/lib/db/factory"
+import { z } from "zod"
 
-export async function POST(req: Request) {
-  try {
-    const {
-      projectId,
-      actor = "user",
-      text,
-    }: {
-      projectId?: string
-      actor?: "agent" | "user"
-      text?: string
-    } = await req.json()
+const eventSchema = z.object({
+  projectId: idSchema,
+  text: z.string().trim().min(1).max(10_000),
+})
 
-    if (!projectId || !text?.trim()) {
-      return Response.json({ error: "Project id and text are required" }, { status: 400 })
-    }
-
-    const event = await createAgentEvent(projectId, actor, text.trim())
-    return Response.json(event)
-  } catch (err) {
-    console.error("Error creating factory event:", err)
-    return Response.json({ error: err instanceof Error ? err.message : "Internal server error" }, { status: 500 })
-  }
-}
+export const POST = withUser(async (req, userId) => {
+  const { projectId, text } = await parseBody(req, eventSchema)
+  const project = await getProject(userId, projectId)
+  // Clients can only post as the user; "agent" events are written by the server.
+  return Response.json(await createAgentEvent(project.id, "user", text))
+}, "write")
