@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pylens-ai"
+version = "0.2.0"
+description = "Send AI coding chats to Pylens and keep a log of what was decided and why."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+authors = [{ name = "pylens-ai" }]
+keywords = ["ai", "decision log", "claude code", "adr"]
+
+[project.urls]
+Homepage = "https://www.pylens.org"
+Repository = "https://github.com/rahulsharmaso/pylens"
+
+[project.scripts]
+pylens = "pylens_ai.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pylens_ai = ["redaction-rules.json"]

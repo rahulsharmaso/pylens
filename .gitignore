@@ -3,3 +3,7 @@ node_modules/
 .playwright-mcp/
 *.png
 .env*
+__pycache__/
+*.egg-info/
+python/build/
+python/dist/

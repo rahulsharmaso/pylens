@@ -6,14 +6,16 @@ export const authConfig = {
   },
   providers: [],
   callbacks: {
-    authorized({ auth, request: { nextUrl } }) {
+    authorized({ auth, request }) {
+      const { nextUrl } = request
       const isLoggedIn = !!auth?.user?.id
       const isOnApi = nextUrl.pathname.startsWith("/api/")
       const isOnDashboard = nextUrl.pathname.startsWith("/dashboard")
       const isOnSignIn = nextUrl.pathname === "/sign-in"
 
-      // First layer only: every API route also checks the session itself.
-      if (isOnApi && !isLoggedIn) {
+      // First layer only: every API route also checks the session or token itself.
+      const hasToken = request.headers.get("authorization")?.startsWith("Bearer pylens_")
+      if (isOnApi && !isLoggedIn && !hasToken) {
         return Response.json({ error: "Unauthorized" }, { status: 401 })
       }
       if (isOnDashboard && !isLoggedIn) {

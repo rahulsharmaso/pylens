@@ -2,6 +2,7 @@
 
 import type { FactoryProject } from "@/lib/factory/types"
 import type { Decision, DecisionSource } from "@/lib/decisions/types"
+import Link from "next/link"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { api, errorText } from "./api"
 import DecisionCard from "./DecisionCard"
@@ -88,7 +89,10 @@ export default function DecisionWorkspace({ signOut }: { signOut: () => Promise<
           </select>
         )}
         {!!projects?.length && <NewProject onCreate={createProject} compact />}
-        <form action={signOut} className="ml-auto">
+        <Link href="/dashboard/connect" className="ml-auto rounded-[var(--geist-radius-sm)] px-3 py-2 text-sm font-medium text-[var(--geist-gray-900)] hover:bg-[var(--geist-gray-alpha-100)] hover:text-[var(--geist-primary)]">
+          Connect tools
+        </Link>
+        <form action={signOut}>
           <Button type="submit" variant="quiet">Sign out</Button>
         </form>
       </header>

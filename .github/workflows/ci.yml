@@ -21,3 +21,15 @@ jobs:
         env:
           DATABASE_URL: postgresql://user:pass@db.example.com/ci
           AUTH_SECRET: ci-only-not-a-real-secret
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install ./python
+      - run: python -m unittest discover -s python/tests -v
