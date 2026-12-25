@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Pylens",
-  description: "AI software platform",
+  description: "Keep a log of what you decided in AI chats, and why.",
 };
 
 export default function RootLayout({
