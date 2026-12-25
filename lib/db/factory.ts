@@ -20,7 +20,7 @@ const DEFAULT_PROJECT_DESCRIPTION =
 let schemaReady = false
 let schemaReadyPromise: Promise<void> | null = null
 
-async function ensureFactorySchema() {
+export async function ensureFactorySchema() {
   if (schemaReady) return
   if (schemaReadyPromise) return schemaReadyPromise
 
