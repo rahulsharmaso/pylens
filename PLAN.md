@@ -56,11 +56,11 @@ AI tool chat ──> pylens-ai (pip) or paste on the site
 Done when: 5 real chats are imported and their decisions are worth keeping.
 
 ### 2. `pylens-ai` 0.2.0
-- [ ] Personal access tokens: create and revoke on the site, stored hashed
-- [ ] `pylens login`, `pylens push`, `pylens push --dry-run` to see what would be sent
-- [ ] Claude Code chats first
-- [ ] Same redaction rules as the site, checked against shared test cases
-- [ ] Publish to PyPI
+- [x] Personal access tokens: create and revoke on the site, stored hashed
+- [x] `pylens login`, `pylens push`, `pylens push --dry-run` to see what would be sent
+- [x] Claude Code chats first
+- [x] Same redaction rules as the site, checked against shared test cases
+- [ ] Publish to PyPI: add the trusted publisher on pypi.org once, then push a tag `python-v0.2.0`
 
 Done when: `pip install pylens-ai && pylens push` works on a clean machine.
 

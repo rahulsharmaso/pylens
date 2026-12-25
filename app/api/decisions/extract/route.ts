@@ -18,4 +18,4 @@ export const POST = withUser(async (req, userId) => {
   const { drafts, dropped } = await draftDecisions(text, source.titles)
   const saved = await saveDrafts(input.sourceId, input.fromTurn, input.throughTurn, drafts, input.at)
   return Response.json({ saved, dropped })
-}, "ai")
+}, "ai", { allowToken: true })

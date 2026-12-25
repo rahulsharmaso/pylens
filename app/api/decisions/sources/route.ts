@@ -6,4 +6,4 @@ import { sourceSchema } from "@/lib/decisions/schemas"
 export const POST = withUser(async (req, userId) => {
   const input = await parseBody(req, sourceSchema)
   return Response.json(await openSource(userId, { ...input, title: redact(input.title).text }))
-}, "write")
+}, "write", { allowToken: true })

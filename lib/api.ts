@@ -1,4 +1,5 @@
 import { auth } from "@/auth"
+import { findTokenOwner } from "@/lib/db/tokens"
 import { consumeRateLimit } from "@/lib/db/rate-limit"
 import { z } from "zod"
 
@@ -19,15 +20,25 @@ export const idSchema = z.guid()
 
 type Context<P> = { params: Promise<P> }
 
-/** Wraps a route handler with authentication, rate limiting and safe error responses. */
+async function getUserId(req: Request, allowToken: boolean): Promise<string | null> {
+  const header = req.headers.get("authorization")
+  if (allowToken && header?.startsWith("Bearer ")) return findTokenOwner(header.slice(7).trim())
+  const session = await auth()
+  return session?.user?.id ?? null
+}
+
+/**
+ * Wraps a route handler with authentication, rate limiting and safe error responses.
+ * Personal access tokens work only on routes that set `allowToken`.
+ */
 export function withUser<P = Record<string, never>>(
   handler: (req: Request, userId: string, params: P) => Promise<Response>,
-  limit?: keyof typeof LIMITS
+  limit?: keyof typeof LIMITS,
+  { allowToken = false } = {}
 ) {
   return async (req: Request, { params }: Context<P>): Promise<Response> => {
     try {
-      const session = await auth()
-      const userId = session?.user?.id
+      const userId = await getUserId(req, allowToken)
       if (!userId) throw new ApiError(401, "Unauthorized")
 
       if (limit) {
