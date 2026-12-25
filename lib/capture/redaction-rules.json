@@ -1,0 +1,12 @@
+[
+  { "name": "private-key", "pattern": "-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----[\\s\\S]*?(?:-----END [A-Z ]{0,40}PRIVATE KEY-----|$)" },
+  { "name": "credentials", "pattern": "(\\b[a-zA-Z][a-zA-Z0-9+.-]{1,30}://)[^\\s/:@\"']{0,200}:[^\\s@\"']{1,300}(?=@)", "keepPrefix": true },
+  { "name": "jwt", "pattern": "\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]*\\.[A-Za-z0-9_.-]*" },
+  { "name": "api-key", "pattern": "\\b(?:sk|pk|rk)[-_][A-Za-z0-9_-]{16,}" },
+  { "name": "api-key", "pattern": "\\b(?:gh[pousr]_|github_pat_|glpat-|npm_|pypi-|hf_|xai-|npg_|GOCSPX-|AIza|xox[abprs]-)[A-Za-z0-9_-]{8,}" },
+  { "name": "api-key", "pattern": "\\b(?:AKIA|ASIA)[0-9A-Z]{16}\\b" },
+  { "name": "token", "pattern": "(\\bBearer\\s{1,5})[A-Za-z0-9._~+/=-]{16,}", "keepPrefix": true, "ignoreCase": true },
+  { "name": "secret", "pattern": "(\\b[A-Za-z0-9_]{0,40}(?:secret|token|password|passwd|api_?key|private_?key|access_?key)[A-Za-z0-9_]{0,40}[\"']?\\s{0,3}[:=]\\s{0,3}[\"'`]?)[^\\s\"'`,;<>]{8,}", "keepPrefix": true, "ignoreCase": true },
+  { "name": "email", "pattern": "\\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\\.[A-Za-z0-9-]{1,63}){0,5}\\.[A-Za-z]{2,24}\\b" },
+  { "name": "user", "pattern": "((?:/Users/|/home/|\\\\Users\\\\))[^/\\\\\\s\"'`]{1,64}", "keepPrefix": true }
+]

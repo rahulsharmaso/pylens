@@ -1,0 +1,12 @@
+[
+  { "name": "connection string", "input": "use postgresql://owner:{fill:12}@db.example.com/main", "gone": ["{fill:9}", "owner"], "kept": ["postgresql://", "db.example.com/main"] },
+  { "name": "env assignment", "input": "AUTH_SECRET={fill:16}\nPORT=3000", "gone": ["{fill:9}"], "kept": ["AUTH_SECRET=", "PORT=3000"] },
+  { "name": "json secret", "input": "{\"apiKey\": \"{fill:12}\", \"name\": \"demo\"}", "gone": ["{fill:9}"], "kept": ["apiKey", "demo"] },
+  { "name": "sk key", "input": "key sk-{fill:24} end", "gone": ["{fill:9}"], "kept": ["key ", " end"] },
+  { "name": "prefixed keys", "input": "ghp_{fill:24} npg_{fill:12} xai-{fill:24}", "gone": ["{fill:9}"], "kept": [] },
+  { "name": "bearer token", "input": "Authorization: Bearer {fill:24}", "gone": ["{fill:9}"], "kept": ["Bearer"] },
+  { "name": "jwt", "input": "cookie eyJ{fill:20}.{fill:20}.{fill:20} end", "gone": ["{fill:9}"], "kept": ["cookie", "end"] },
+  { "name": "private key", "input": "a -----BEGIN RSA PRIVATE KEY-----\n{fill:30}\n-----END RSA PRIVATE KEY----- b", "gone": ["{fill:9}"], "kept": ["a ", " b"] },
+  { "name": "email and home folder", "input": "mail jane.doe@example.co.uk in /Users/janedoe/code", "gone": ["jane.doe", "janedoe"], "kept": ["/Users/", "/code"] },
+  { "name": "ordinary text is unchanged", "input": "We chose tokens over cookies. Read task-by-task-implementation at https://example.com:8080/a and @ai-sdk/react@3.0", "gone": [], "kept": ["We chose tokens over cookies. Read task-by-task-implementation at https://example.com:8080/a and @ai-sdk/react@3.0"] }
+]

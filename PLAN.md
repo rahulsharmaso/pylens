@@ -44,14 +44,14 @@ AI tool chat ──> pylens-ai (pip) or paste on the site
 ## Steps
 
 ### 1. Website: chat in, decisions out
-- [ ] Tables for chats (metadata only) and decisions
-- [ ] Read Claude Code `.jsonl` files and pasted text, in the browser
-- [ ] Remove secrets in the browser and on the server
-- [ ] Draft decisions with AI, in chunks, resumable after a failure
-- [ ] Review screen: approve, edit, reject
-- [ ] Timeline with search, and decisions added by hand
-- [ ] Mark a decision as replaced by a newer one
-- [ ] Tests, and a GitHub workflow that runs them on every PR
+- [x] Tables for chats (metadata only) and decisions
+- [x] Read Claude Code `.jsonl` files and pasted text, in the browser
+- [x] Remove secrets in the browser and on the server
+- [x] Draft decisions with AI, in chunks, resumable after a failure
+- [x] Review screen: approve, edit, reject
+- [x] Timeline with search, and decisions added by hand
+- [x] Mark a decision as replaced by a newer one
+- [x] Tests, and a GitHub workflow that runs them on every PR
 
 Done when: 5 real chats are imported and their decisions are worth keeping.
 
