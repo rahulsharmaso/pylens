@@ -10,6 +10,7 @@ import type {
   TicketStatus,
   TicketType,
 } from "@/lib/factory/types"
+import { ApiError } from "@/lib/api"
 import { sql } from "./index"
 
 const DEFAULT_PROJECT_NAME = "Software Factory"
@@ -38,12 +39,16 @@ async function createFactorySchema() {
   await sql`
     CREATE TABLE IF NOT EXISTS factory_projects (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id TEXT,
       name TEXT NOT NULL,
       description TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `
+  // Rows from before ownership existed keep a NULL user_id and are visible to nobody.
+  await sql`ALTER TABLE factory_projects ADD COLUMN IF NOT EXISTS user_id TEXT`
+  await sql`CREATE INDEX IF NOT EXISTS factory_projects_user_id_idx ON factory_projects (user_id, updated_at DESC)`
 
   await sql`
     CREATE TABLE IF NOT EXISTS factory_specs (
@@ -128,34 +133,31 @@ function toTicket(row: Record<string, unknown>): FactoryTicket {
   }
 }
 
-export async function getOrCreateDefaultProject(): Promise<FactoryProject> {
+export async function getOrCreateDefaultProject(userId: string): Promise<FactoryProject> {
   await ensureFactorySchema()
   const existing = await sql`
-    SELECT * FROM factory_projects
+    SELECT id, name, description, created_at, updated_at FROM factory_projects
+    WHERE user_id = ${userId}
     ORDER BY updated_at DESC
     LIMIT 1
   `
   if (existing[0]) return existing[0] as FactoryProject
 
-  const rows = await sql`
-    INSERT INTO factory_projects (name, description)
-    VALUES (${DEFAULT_PROJECT_NAME}, ${DEFAULT_PROJECT_DESCRIPTION})
-    RETURNING *
-  `
-  const project = rows[0] as FactoryProject
-  await seedProject(project.id)
-  return project
+  return createProject(userId, DEFAULT_PROJECT_NAME, DEFAULT_PROJECT_DESCRIPTION)
 }
 
-export async function listProjects(): Promise<FactoryProject[]> {
+export async function listProjects(userId: string): Promise<FactoryProject[]> {
   await ensureFactorySchema()
   const rows = await sql`
-    SELECT * FROM factory_projects
+    SELECT id, name, description, created_at, updated_at FROM factory_projects
+    WHERE user_id = ${userId}
     ORDER BY updated_at DESC
   `
   return rows as FactoryProject[]
 }
 
+// The create* functions below take a project id the caller has already checked with
+// getProject or getFeatureSpec.
 async function seedProject(projectId: string) {
   await createAgentEvent(projectId, "agent", "Workspace initialized. Describe the product, then generate the first FS.")
   await createFileBlueprints(projectId, [
@@ -167,8 +169,8 @@ async function seedProject(projectId: string) {
   ])
 }
 
-export async function getFactoryState(projectId?: string): Promise<FactoryState> {
-  const project = projectId ? await getProject(projectId) : await getOrCreateDefaultProject()
+export async function getFactoryState(userId: string, projectId?: string): Promise<FactoryState> {
+  const project = projectId ? await getProject(userId, projectId) : await getOrCreateDefaultProject(userId)
   const [specRows, ticketRows, blueprintRows, eventRows] = await Promise.all([
     sql`SELECT * FROM factory_specs WHERE project_id = ${project.id} ORDER BY updated_at DESC`,
     sql`SELECT * FROM factory_tickets WHERE project_id = ${project.id} ORDER BY created_at DESC`,
@@ -185,19 +187,23 @@ export async function getFactoryState(projectId?: string): Promise<FactoryState>
   }
 }
 
-export async function getProject(projectId: string): Promise<FactoryProject> {
+/** Throws a 404 unless the project exists and belongs to the user. */
+export async function getProject(userId: string, projectId: string): Promise<FactoryProject> {
   await ensureFactorySchema()
-  const rows = await sql`SELECT * FROM factory_projects WHERE id = ${projectId}`
-  if (!rows[0]) throw new Error("Project not found")
+  const rows = await sql`
+    SELECT id, name, description, created_at, updated_at FROM factory_projects
+    WHERE id = ${projectId} AND user_id = ${userId}
+  `
+  if (!rows[0]) throw new ApiError(404, "Project not found")
   return rows[0] as FactoryProject
 }
 
-export async function createProject(name: string, description?: string): Promise<FactoryProject> {
+export async function createProject(userId: string, name: string, description?: string): Promise<FactoryProject> {
   await ensureFactorySchema()
   const rows = await sql`
-    INSERT INTO factory_projects (name, description)
-    VALUES (${name}, ${description ?? null})
-    RETURNING *
+    INSERT INTO factory_projects (user_id, name, description)
+    VALUES (${userId}, ${name}, ${description ?? null})
+    RETURNING id, name, description, created_at, updated_at
   `
   const project = rows[0] as FactoryProject
   await seedProject(project.id)
@@ -205,26 +211,27 @@ export async function createProject(name: string, description?: string): Promise
 }
 
 export async function updateProject(
+  userId: string,
   projectId: string,
   input: { name?: string; description?: string | null }
 ): Promise<FactoryProject> {
   await ensureFactorySchema()
-  const current = await getProject(projectId)
+  const current = await getProject(userId, projectId)
   const rows = await sql`
     UPDATE factory_projects
     SET
       name = ${input.name?.trim() || current.name},
       description = ${input.description === undefined ? current.description : input.description},
       updated_at = NOW()
-    WHERE id = ${projectId}
-    RETURNING *
+    WHERE id = ${projectId} AND user_id = ${userId}
+    RETURNING id, name, description, created_at, updated_at
   `
   return rows[0] as FactoryProject
 }
 
-export async function deleteProject(projectId: string): Promise<void> {
-  await ensureFactorySchema()
-  await sql`DELETE FROM factory_projects WHERE id = ${projectId}`
+export async function deleteProject(userId: string, projectId: string): Promise<void> {
+  await getProject(userId, projectId)
+  await sql`DELETE FROM factory_projects WHERE id = ${projectId} AND user_id = ${userId}`
 }
 
 export async function createFeatureSpec(input: {
@@ -244,10 +251,14 @@ export async function createFeatureSpec(input: {
   return toSpec(rows[0] as Record<string, unknown>)
 }
 
-export async function getFeatureSpec(specId: string): Promise<FeatureSpec> {
+export async function getFeatureSpec(userId: string, specId: string): Promise<FeatureSpec> {
   await ensureFactorySchema()
-  const rows = await sql`SELECT * FROM factory_specs WHERE id = ${specId}`
-  if (!rows[0]) throw new Error("Feature spec not found")
+  const rows = await sql`
+    SELECT s.* FROM factory_specs s
+    JOIN factory_projects p ON p.id = s.project_id
+    WHERE s.id = ${specId} AND p.user_id = ${userId}
+  `
+  if (!rows[0]) throw new ApiError(404, "Feature spec not found")
   return toSpec(rows[0] as Record<string, unknown>)
 }
 
@@ -289,15 +300,20 @@ export async function createTickets(
   return created
 }
 
-export async function updateTicketStatus(ticketId: string, status: TicketStatus): Promise<FactoryTicket> {
+export async function updateTicketStatus(
+  userId: string,
+  ticketId: string,
+  status: TicketStatus
+): Promise<FactoryTicket> {
   await ensureFactorySchema()
   const rows = await sql`
     UPDATE factory_tickets
     SET status = ${status}, updated_at = NOW()
     WHERE id = ${ticketId}
+      AND project_id IN (SELECT id FROM factory_projects WHERE user_id = ${userId})
     RETURNING *
   `
-  if (!rows[0]) throw new Error("Ticket not found")
+  if (!rows[0]) throw new ApiError(404, "Ticket not found")
   const ticket = toTicket(rows[0] as Record<string, unknown>)
   await touchProject(ticket.project_id)
   return ticket

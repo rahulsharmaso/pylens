@@ -1,3 +1,4 @@
+import { ApiError, idSchema, parseBody, withUser } from "@/lib/api"
 import { createAgentEvent, createTickets, getFeatureSpec } from "@/lib/db/factory"
 import { FACTORY_SYSTEM_PROMPT, ticketPrompt } from "@/lib/factory/prompts"
 import { DEFAULT_MODEL_ID, getModelById } from "@/lib/models"
@@ -17,26 +18,23 @@ const ticketSchema = z.object({
   ).min(3),
 })
 
-export async function POST(req: Request) {
-  try {
-    const {
-      specId,
-      modelId = DEFAULT_MODEL_ID,
-    }: {
-      specId?: string
-      modelId?: string
-    } = await req.json()
+const bodySchema = z.object({
+  specId: idSchema,
+  modelId: z.string().max(100).default(DEFAULT_MODEL_ID),
+})
 
-    if (!specId) return Response.json({ error: "Spec id is required" }, { status: 400 })
+export const POST = withUser(async (req, userId) => {
+  const { specId, modelId } = await parseBody(req, bodySchema)
 
-    const modelConfig = getModelById(modelId)
-    if (!modelConfig) return Response.json({ error: `Unknown model: ${modelId}` }, { status: 400 })
+  const modelConfig = getModelById(modelId)
+  if (!modelConfig) throw new ApiError(400, "Unknown model")
 
-    const spec = await getFeatureSpec(specId)
-    const result = await generateText({
-      model: modelConfig.apiSdk(),
-      system: FACTORY_SYSTEM_PROMPT,
-      prompt: `${ticketPrompt(spec.title, spec.summary, spec.sections)}
+  const spec = await getFeatureSpec(userId, specId)
+  const result = await generateText({
+    model: modelConfig.apiSdk(),
+    system: FACTORY_SYSTEM_PROMPT,
+    maxOutputTokens: 8192,
+    prompt: `${ticketPrompt(spec.title, spec.summary, spec.sections)}
 
 Return only valid JSON in this exact shape:
 {
@@ -51,18 +49,14 @@ Return only valid JSON in this exact shape:
     }
   ]
 }`,
-    })
+  })
 
-    const parsed = ticketSchema.parse(extractJson(result.text))
-    const tickets = await createTickets(spec.project_id, spec.id, parsed.tickets.slice(0, 10))
-    await createAgentEvent(spec.project_id, "agent", `Created ${tickets.length} ticket drafts from ${spec.title}.`)
+  const parsed = ticketSchema.parse(extractJson(result.text))
+  const tickets = await createTickets(spec.project_id, spec.id, parsed.tickets.slice(0, 10))
+  await createAgentEvent(spec.project_id, "agent", `Created ${tickets.length} ticket drafts from ${spec.title}.`)
 
-    return Response.json({ tickets })
-  } catch (err) {
-    console.error("Error generating tickets:", err)
-    return Response.json({ error: err instanceof Error ? err.message : "Internal server error" }, { status: 500 })
-  }
-}
+  return Response.json({ tickets })
+}, "ai")
 
 function extractJson(text: string): unknown {
   const trimmed = text.trim()

@@ -1,24 +1,14 @@
+import { idSchema, parse, parseBody, withUser } from "@/lib/api"
 import { updateTicketStatus } from "@/lib/db/factory"
-import type { TicketStatus } from "@/lib/factory/types"
+import { z } from "zod"
 
-const STATUSES: TicketStatus[] = ["Backlog", "Ready", "In Progress", "Review", "Done"]
+type Params = { ticketId: string }
 
-export async function PATCH(
-  req: Request,
-  { params }: { params: Promise<{ ticketId: string }> }
-) {
-  try {
-    const { ticketId } = await params
-    const { status }: { status?: TicketStatus } = await req.json()
+const statusSchema = z.object({
+  status: z.enum(["Backlog", "Ready", "In Progress", "Review", "Done"]),
+})
 
-    if (!status || !STATUSES.includes(status)) {
-      return Response.json({ error: "Valid status is required" }, { status: 400 })
-    }
-
-    const ticket = await updateTicketStatus(ticketId, status)
-    return Response.json(ticket)
-  } catch (err) {
-    console.error("Error updating ticket:", err)
-    return Response.json({ error: err instanceof Error ? err.message : "Internal server error" }, { status: 500 })
-  }
-}
+export const PATCH = withUser<Params>(async (req, userId, { ticketId }) => {
+  const { status } = await parseBody(req, statusSchema)
+  return Response.json(await updateTicketStatus(userId, parse(idSchema, ticketId), status))
+}, "write")

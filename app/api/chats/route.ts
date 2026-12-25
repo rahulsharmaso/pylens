@@ -1,21 +1,15 @@
+import { parseBody, withUser } from "@/lib/api"
 import { createChat, listChats } from "@/lib/db/chats"
-import { NextResponse } from "next/server"
+import { z } from "zod"
 
-export async function GET() {
-  try {
-    const chats = await listChats()
-    return NextResponse.json(chats)
-  } catch (err) {
-    return NextResponse.json({ error: "Failed to fetch chats" }, { status: 500 })
-  }
-}
+const createSchema = z.object({
+  modelId: z.string().min(1).max(100),
+  title: z.string().trim().max(200).optional(),
+})
 
-export async function POST(req: Request) {
-  try {
-    const { modelId, title } = await req.json()
-    const chat = await createChat(modelId, title)
-    return NextResponse.json(chat)
-  } catch (err) {
-    return NextResponse.json({ error: "Failed to create chat" }, { status: 500 })
-  }
-}
+export const GET = withUser(async (_req, userId) => Response.json(await listChats(userId)))
+
+export const POST = withUser(async (req, userId) => {
+  const { modelId, title } = await parseBody(req, createSchema)
+  return Response.json(await createChat(userId, modelId, title))
+}, "write")
