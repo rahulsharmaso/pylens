@@ -22,9 +22,9 @@ export default async function SignInPage(props: {
           <div className="flex h-10 w-10 items-center justify-center rounded-[var(--geist-radius-sm)] bg-[var(--geist-primary)]">
             <Sparkles size={20} className="text-[var(--geist-background-100)]" />
           </div>
-          <h1 className="text-xl font-semibold tracking-[-0.5px]">Sign in to Factory</h1>
+          <h1 className="text-xl font-semibold tracking-[-0.5px]">Sign in to Pylens</h1>
           <p className="text-center text-sm text-[var(--geist-gray-800)]">
-            Turn product intent into shipped software.
+            Keep the reasons behind your project.
           </p>
         </div>
 

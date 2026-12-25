@@ -80,7 +80,8 @@ Done when: Claude Code answers a "why" question from an old chat.
 Done when: the README states measured results, including the weak spots.
 
 ### 5. Present it
-- [ ] Public demo with sample data, new landing page, README, short video
+- [x] Public demo with Pylens's own decisions, new landing page, README
+- [ ] Short video
 - [ ] Remove the old tickets and board code
 
 ### 6. Use it at work

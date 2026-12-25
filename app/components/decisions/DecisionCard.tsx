@@ -6,21 +6,25 @@ import { errorText } from "./api"
 import DecisionForm, { type DecisionInput } from "./DecisionForm"
 import { Button, panel } from "./ui"
 
+// A fixed locale and time zone, so the server and the browser render the same text.
+const formatDate = (value: string) => new Date(value).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })
+
 type Update = Partial<DecisionInput> & { status?: Decision["status"]; replacedBy?: string | null }
 
 export default function DecisionCard({
   decision,
   sourceTitle,
   replacement,
-  candidates,
+  candidates = [],
   onUpdate,
 }: {
   decision: Decision
   sourceTitle?: string
   replacement?: Decision
   /** Approved decisions that could replace this one. */
-  candidates: Decision[]
-  onUpdate: (update: Update) => Promise<void>
+  candidates?: Decision[]
+  /** Leave out to show the decision without any controls. */
+  onUpdate?: (update: Update) => Promise<void>
 }) {
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -31,7 +35,7 @@ export default function DecisionCard({
     setBusy(true)
     setError(null)
     try {
-      await onUpdate(update)
+      await onUpdate?.(update)
     } catch (err) {
       setError(errorText(err))
     } finally {
@@ -39,7 +43,7 @@ export default function DecisionCard({
     }
   }
 
-  if (editing) {
+  if (editing && onUpdate) {
     return (
       <article className={`${panel} p-5`}>
         <DecisionForm
@@ -58,7 +62,7 @@ export default function DecisionCard({
   return (
     <article className={`${panel} p-5 ${replacement ? "opacity-70" : ""}`}>
       <p className="text-xs text-[var(--geist-gray-800)]">
-        <time dateTime={decision.decided_at}>{new Date(decision.decided_at).toLocaleDateString(undefined, { dateStyle: "medium" })}</time>
+        <time dateTime={decision.decided_at}>{formatDate(decision.decided_at)}</time>
         {" · "}
         {sourceTitle ?? "Added by hand"}
       </p>
@@ -89,7 +93,7 @@ export default function DecisionCard({
 
       {error && <p role="alert" className="mt-3 text-sm text-[var(--geist-red-700)]">{error}</p>}
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      {onUpdate && <div className="mt-4 flex flex-wrap items-center gap-2">
         {isDraft ? (
           <>
             <Button variant="primary" disabled={busy} onClick={() => run({ status: "approved" })}>Approve</Button>
@@ -113,7 +117,7 @@ export default function DecisionCard({
             )}
           </>
         )}
-      </div>
+      </div>}
     </article>
   )
 }
