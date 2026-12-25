@@ -72,22 +72,37 @@ export async function listDecisions(userId: string, projectId: string) {
   return { decisions: decisions as Decision[], sources: sources as DecisionSource[] }
 }
 
-export async function createDecision(
-  userId: string,
-  input: {
-    projectId: string
-    title: string
-    decision: string
-    reason: string
-    rejectedOptions: string[]
-    consequence: string | null
-  }
-): Promise<Decision> {
+type NewDecision = {
+  projectId: string
+  title: string
+  decision: string
+  reason: string
+  rejectedOptions: string[]
+  consequence: string | null
+}
+
+/** Added by the user on the site, so it is approved from the start. */
+export async function createDecision(userId: string, input: NewDecision): Promise<Decision> {
   await openProject(userId, input.projectId)
+  return insertDecision(input, "approved", null)
+}
+
+/** Proposed by an AI tool over MCP: always a draft, with no quote to check it against. */
+export async function proposeDecision(userId: string, input: NewDecision): Promise<Decision> {
+  const source = await openSource(userId, {
+    projectId: input.projectId,
+    externalId: "mcp",
+    title: "Proposed by an AI tool",
+    tool: "mcp",
+  })
+  return insertDecision(input, "draft", source.id)
+}
+
+async function insertDecision(input: NewDecision, status: DecisionStatus, sourceId: string | null) {
   const rows = await sql`
-    INSERT INTO decisions (project_id, title, decision, reason, rejected_options, consequence, status)
-    VALUES (${input.projectId}, ${input.title}, ${input.decision}, ${input.reason},
-            ${JSON.stringify(input.rejectedOptions)}::jsonb, ${input.consequence}, 'approved')
+    INSERT INTO decisions (project_id, source_id, title, decision, reason, rejected_options, consequence, status)
+    VALUES (${input.projectId}, ${sourceId}, ${input.title}, ${input.decision}, ${input.reason},
+            ${JSON.stringify(input.rejectedOptions)}::jsonb, ${input.consequence}, ${status})
     RETURNING id, project_id, source_id, title, decision, reason, rejected_options, consequence,
               quote, status, replaced_by, decided_at
   `

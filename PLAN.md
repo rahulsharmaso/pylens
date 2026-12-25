@@ -33,7 +33,8 @@ AI tool chat ──> pylens-ai (pip) or paste on the site
 
 - **Nothing enters the log without approval.** AI only writes drafts.
 - **Every AI-drafted decision has a quote from the chat.** The server checks that the
-  quote really appears in the text and drops the draft if it does not.
+  quote really appears in the text and drops the draft if it does not. Decisions proposed
+  over MCP have no chat to check, so they are labelled and always wait for review.
 - **Secrets are removed before upload**, and again on the server. Redaction is pattern
   based, so it reduces risk but cannot promise to catch everything.
 - **Transcripts are not stored.** Only decisions, their quotes and the chat's title are.
@@ -65,8 +66,8 @@ Done when: 5 real chats are imported and their decisions are worth keeping.
 Done when: `pip install pylens-ai && pylens push` works on a clean machine.
 
 ### 3. MCP server
-- [ ] `search_decisions` and `propose_decision` (creates a draft)
-- [ ] Setup instructions for Claude Code, Codex and Cursor
+- [x] `search_decisions` and `propose_decision` (creates a draft)
+- [x] Setup instructions for Claude Code, Codex and Cursor
 
 Done when: Claude Code answers a "why" question from an old chat.
 

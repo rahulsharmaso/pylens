@@ -110,6 +110,27 @@ export default function ConnectTools() {
           your computer, and nothing is sent until you confirm.
         </p>
       </section>
+
+      <section className={`${panel} grid gap-3 p-5`}>
+        <h2 className="text-lg font-semibold">Let AI tools use your decisions</h2>
+        <p className="text-sm leading-6 text-[var(--geist-gray-800)]">
+          Connected tools can search approved decisions and propose new ones for you to review. Replace YOUR_TOKEN with a
+          token from above.
+        </p>
+        <h3 className="text-sm font-medium">Claude Code</h3>
+        <Code>{'claude mcp add --transport http --scope user pylens https://www.pylens.org/api/mcp --header "Authorization: Bearer YOUR_TOKEN"'}</Code>
+        <h3 className="text-sm font-medium">Codex, in ~/.codex/config.toml</h3>
+        <Code>{'[mcp_servers.pylens]\nurl = "https://www.pylens.org/api/mcp"\nbearer_token_env_var = "PYLENS_TOKEN"'}</Code>
+        <h3 className="text-sm font-medium">Cursor, in ~/.cursor/mcp.json</h3>
+        <Code>{`{
+  "mcpServers": {
+    "pylens": {
+      "url": "https://www.pylens.org/api/mcp",
+      "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+    }
+  }
+}`}</Code>
+      </section>
     </div>
   )
 }
