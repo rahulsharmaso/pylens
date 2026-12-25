@@ -22,7 +22,7 @@ jobs:
           DATABASE_URL: postgresql://user:pass@db.example.com/ci
           AUTH_SECRET: ci-only-not-a-real-secret
   python:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # newer images do not offer Python 3.9
     strategy:
       matrix:
         python: ["3.9", "3.13"]
